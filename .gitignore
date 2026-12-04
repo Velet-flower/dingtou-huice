@@ -1,0 +1,20 @@
+# 编辑器与系统文件
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 工作区应用标记
+.wbapp_*
+.workbuddy/
+
+# 临时与调试
+__*
+*.log
+*.tmp
+
+# 依赖（本项目零依赖，保留以防后续扩展）
+node_modules/
+
+# Python
+__pycache__/
+*.pyc

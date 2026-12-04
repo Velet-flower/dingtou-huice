@@ -1,0 +1,13 @@
+# 统一使用 LF 行尾，避免跨平台差异
+* text=auto eol=lf
+
+# HTML 按文本处理
+*.html text eol=lf
+*.md text eol=lf
+*.css text eol=lf
+*.js text eol=lf
+
+# 二进制文件不处理
+*.png binary
+*.jpg binary
+*.ico binary
