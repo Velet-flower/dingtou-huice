@@ -175,15 +175,15 @@ body{
 .best-card .bc-name{font-family:var(--font-display); font-size:24px; letter-spacing:-.02em; line-height:1.2}
 .best-card .bc-code{font-family:var(--font-mono); font-size:11px; color:rgba(247,244,236,.65); margin-top:4px}
 .best-card .bc-num{text-align:right; position:relative}
-.best-card .bc-final{font-family:var(--font-mono); font-size:clamp(26px,3.4vw,38px); font-weight:700; letter-spacing:-.02em; font-variant-numeric:tabular-nums}
-.best-card .bc-sub{font-family:var(--font-mono); font-size:11px; color:rgba(247,244,236,.75); margin-top:2px}
+.best-card .bc-final{font-family:var(--font-mono); font-size:clamp(26px,3.4vw,38px); font-weight:700; letter-spacing:-.02em; font-variant-numeric:tabular-nums; white-space:nowrap}
+.best-card .bc-sub{font-family:var(--font-mono); font-size:11px; color:rgba(247,244,236,.75); margin-top:2px; white-space:nowrap}
 
 .summary-row{display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--color-line-strong); border:1px solid var(--color-line-strong); border-top:0}
 .summary-row.cols-3{grid-template-columns:repeat(3,1fr)}
 .summary-row.cols-2{grid-template-columns:repeat(2,1fr)}
 .summary-cell{background:var(--color-surface); padding:12px 14px}
 .summary-cell span{display:block; font-family:var(--font-mono); font-size:10px; color:var(--color-muted); letter-spacing:.06em; margin-bottom:3px}
-.summary-cell b{font-family:var(--font-mono); font-size:16px; font-variant-numeric:tabular-nums; font-weight:600}
+.summary-cell b{font-family:var(--font-mono); font-size:16px; font-variant-numeric:tabular-nums; font-weight:600; white-space:nowrap}
 
 /* 表格 */
 .tbl-wrap{background:var(--color-surface); border:1px solid var(--color-line-strong); overflow-x:auto}
@@ -241,6 +241,32 @@ tr.win td .rank{background:var(--color-accent); color:#fff; border-radius:50%}
 /* 动效 */
 .reveal{opacity:0; transform:translateY(20px)}
 .reveal.in{opacity:1; transform:none; transition:opacity var(--dur-slow) var(--ease-out),transform var(--dur-slow) var(--ease-out)}
+
+/* 数字滚动：等宽数字避免跳动；覆盖 .summary-cell span 的 display:block */
+[data-roll]{font-variant-numeric:tabular-nums; font-feature-settings:"tnum"}
+.summary-cell span[data-roll]{display:inline; font-family:inherit; font-size:inherit; color:inherit; letter-spacing:normal; margin:0}
+.best-card span[data-roll]{display:inline; font-family:inherit; font-size:inherit; color:inherit; letter-spacing:normal; margin:0}
+
+/* 结果区整体入场 */
+@keyframes popIn{from{opacity:0; transform:translateY(16px) scale(.995)} to{opacity:1; transform:none}}
+#resultBox.enter{animation:popIn .55s var(--ease-out) both}
+
+/* 表格行错峰入场 */
+@keyframes rowIn{from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:none}}
+#btBody tr.row-anim{opacity:0; animation:rowIn .5s var(--ease-out) forwards}
+
+/* 最优卡描边脉冲 */
+@keyframes cardPulse{0%{box-shadow:0 0 0 0 rgba(255,90,31,.45)} 100%{box-shadow:0 0 0 16px rgba(255,90,31,0)}}
+.best-card.pulse{animation:cardPulse .95s ease-out}
+
+/* 空状态：定投原理循环动画 */
+@keyframes barGrow{from{transform:scaleY(.04)} to{transform:scaleY(1)}}
+@keyframes dashFlow{from{stroke-dashoffset:260} to{stroke-dashoffset:0}}
+.demo-art{display:block; width:100%; max-width:300px; height:auto; margin:0 auto 18px}
+.demo-art .bar{transform-box:fill-box; transform-origin:bottom; animation:barGrow .62s var(--ease-out) both}
+.demo-art .flow{stroke-dasharray:260; animation:dashFlow 2.6s cubic-bezier(.45,0,.55,1) infinite}
+.demo-art .cap{font-family:var(--font-mono); font-size:11px; letter-spacing:.06em; fill:var(--color-muted)}
+
 @media (prefers-reduced-motion:reduce){
   .reveal{opacity:1;transform:none;transition:none}
   *{animation:none!important;transition:none!important}
@@ -306,7 +332,7 @@ tr.win td .rank{background:var(--color-accent); color:#fff; border-radius:50%}
           <div class="search-box">
             <div class="search-field">
               <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-              <input type="text" id="searchInput" placeholder="名称 / 代码 / 拼音，如 茅台、510300" autocomplete="off" aria-label="搜索基金或股票" aria-describedby="searchHint">
+              <input type="text" id="searchInput" placeholder="名称 / 代码 / 拼音" autocomplete="off" aria-label="搜索基金或股票" aria-describedby="searchHint">
               <span class="search-kbd">↑↓ 选择 · 回车添加</span>
             </div>
             <div class="suggest" id="suggest" role="listbox" aria-label="搜索建议"></div>
@@ -346,6 +372,7 @@ tr.win td .rank{background:var(--color-accent); color:#fff; border-radius:50%}
           </div>
           <div class="run-zone">
             <button class="btn accent wide" id="runBtn" disabled>③ 开始回测</button>
+            <button class="btn ghost wide" id="demoBtn" style="margin-top:8px">▶ 一键演示：自动选 3 只标的跑一遍</button>
             <div class="status" id="status">先在上方选择至少 1 个标的。</div>
             <div class="progress" id="progress"><i></i></div>
           </div>
@@ -357,8 +384,29 @@ tr.win td .rank{background:var(--color-accent); color:#fff; border-radius:50%}
     <!-- 右：结果 -->
     <div>
       <div id="resultEmpty" class="result-empty reveal">
+        <svg class="demo-art" viewBox="0 0 270 118" role="img" aria-label="每月投入逐笔累积，到期看总市值">
+          <line x1="14" y1="100" x2="258" y2="100" stroke="var(--color-line-strong)" stroke-width="1"/>
+          <rect class="bar" x="22"  y="80" width="14" height="20" fill="var(--color-accent)" opacity=".20" style="animation-delay:.00s"/>
+          <rect class="bar" x="42"  y="75" width="14" height="25" fill="var(--color-accent)" opacity=".25" style="animation-delay:.07s"/>
+          <rect class="bar" x="62"  y="70" width="14" height="30" fill="var(--color-accent)" opacity=".30" style="animation-delay:.14s"/>
+          <rect class="bar" x="82"  y="65" width="14" height="35" fill="var(--color-accent)" opacity=".35" style="animation-delay:.21s"/>
+          <rect class="bar" x="102" y="60" width="14" height="40" fill="var(--color-accent)" opacity=".40" style="animation-delay:.28s"/>
+          <rect class="bar" x="122" y="55" width="14" height="45" fill="var(--color-accent)" opacity=".45" style="animation-delay:.35s"/>
+          <rect class="bar" x="142" y="50" width="14" height="50" fill="var(--color-accent)" opacity=".50" style="animation-delay:.42s"/>
+          <rect class="bar" x="162" y="45" width="14" height="55" fill="var(--color-accent)" opacity=".56" style="animation-delay:.49s"/>
+          <rect class="bar" x="182" y="40" width="14" height="60" fill="var(--color-accent)" opacity=".62" style="animation-delay:.56s"/>
+          <rect class="bar" x="202" y="35" width="14" height="65" fill="var(--color-accent)" opacity=".68" style="animation-delay:.63s"/>
+          <rect class="bar" x="222" y="30" width="14" height="70" fill="var(--color-accent)" opacity=".74" style="animation-delay:.70s"/>
+          <rect class="bar" x="242" y="25" width="14" height="75" fill="var(--color-accent)" opacity=".80" style="animation-delay:.77s"/>
+          <path class="flow" d="M29 80 L49 75 L69 70 L89 65 L109 60 L129 55 L149 50 L169 45 L189 40 L209 35 L229 30 L249 25"
+                fill="none" stroke="var(--color-accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <text class="cap" x="249" y="16" text-anchor="end">到期市值</text>
+          <text class="cap" x="22" y="114" text-anchor="start">第 1 月</text>
+          <text class="cap" x="249" y="114" text-anchor="end">第 12 月</text>
+        </svg>
         <b>回报会显示在这里</b>
-        左侧先选好标的、设好参数，点「开始回测」即可看到排序与对比。
+        <span style="display:block;font-family:var(--font-mono);font-size:11px;letter-spacing:.04em;margin-bottom:10px">每月投入 → 逐笔累积 → 到期看总市值</span>
+        左侧先选好标的，或点「一键演示」快速跑一遍。
       </div>
 
       <div id="resultBox" style="display:none">
@@ -456,9 +504,40 @@ tr.win td .rank{background:var(--color-accent); color:#fff; border-radius:50%}
   var btResults = [];       // 回测结果
   var selectedIdx = -1;
   var btHidden = {};
+  var tableAnimated = false; // 表格行入场动画只在首屏播放一次
 
   function $(id){ return document.getElementById(id); }
   function fmt(n){ return Math.round(n).toLocaleString("zh-CN"); }
+
+  /* ---------- 动效：数字滚动 ---------- */
+  var reducedMotion = (window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)").matches);
+
+  function rollNumbers(root, dur){
+    if(!root) return;
+    var els = root.querySelectorAll("[data-roll]");
+    if(!els.length) return;
+    var durMs = dur || 900;
+    Array.prototype.forEach.call(els, function(el){
+      var to = Number(el.getAttribute("data-roll")) || 0;
+      var dec = el.getAttribute("data-dec") === "1";
+      var prefix = el.getAttribute("data-prefix") || "";
+      var sign = el.getAttribute("data-sign") || "";
+      var suffix = el.getAttribute("data-suffix") || "";
+      function paint(v){
+        el.textContent = prefix + sign + (dec ? v.toFixed(1) : fmt(Math.round(v))) + suffix;
+      }
+      if(reducedMotion || el._rolling){ paint(to); return; }
+      el._rolling = true;
+      var t0 = performance.now();
+      (function step(t){
+        var p = Math.min(1, (t - t0) / durMs);
+        var e = 1 - Math.pow(1 - p, 3); // easeOutCubic
+        paint(to * e);
+        if(p < 1) requestAnimationFrame(step);
+        else { el._rolling = false; paint(to); }
+      })(performance.now());
+    });
+  }
   function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
   function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];}); }
 
@@ -816,29 +895,38 @@ tr.win td .rank{background:var(--color-accent); color:#fff; border-radius:50%}
 
   function renderResults(){
     $("resultEmpty").style.display = "none";
-    $("resultBox").style.display = "";
+    var rb = $("resultBox");
+    rb.style.display = "";
+    // 重放入场动画
+    rb.classList.remove("enter");
+    void rb.offsetWidth;
+    rb.classList.add("enter");
 
     var best = btResults[0];
     $("bestCard").innerHTML =
-      '<div class="best-card">'+
+      '<div class="best-card pulse">'+
         '<div><div class="bc-label">最优标的 / TOP PICK</div>'+
         '<div class="bc-name">'+esc(best.name)+'</div>'+
         '<div class="bc-code">'+esc(best.code)+' · '+esc(TYPE_LABEL[best.type]||best.type||"—")+' · 定投 '+best.months+' 期</div></div>'+
-        '<div class="bc-num"><div class="bc-final">¥'+fmt(best.final)+'</div>'+
-        '<div class="bc-sub">收益差额 '+(best.profit>=0?"+":"−")+'¥'+fmt(Math.abs(best.profit))+' · '+(best.ret>=0?"+":"")+(best.ret*100).toFixed(1)+'%</div></div>'+
+        '<div class="bc-num"><div class="bc-final">¥<span data-roll="'+Math.round(best.final)+'">0</span></div>'+
+        '<div class="bc-sub">收益差额 '+(best.profit>=0?"+":"−")+'¥<span data-roll="'+Math.round(Math.abs(best.profit))+'">0</span> · '+(best.ret>=0?"+":"")+(best.ret*100).toFixed(1)+'%</div></div>'+
       '</div>';
 
     var avgFinal = btResults.reduce(function(a,b){return a+b.final;},0)/btResults.length;
     var winCount = btResults.filter(function(r){ return r.profit>0; }).length;
     $("summaryRow").innerHTML =
       '<div class="summary-cell"><span>标的数量</span><b>'+btResults.length+'</b></div>'+
-      '<div class="summary-cell"><span>平均期末</span><b>¥'+fmt(avgFinal)+'</b></div>'+
+      '<div class="summary-cell"><span>平均期末</span><b>¥<span data-roll="'+Math.round(avgFinal)+'">0</span></b></div>'+
       '<div class="summary-cell"><span>盈利标的</span><b>'+winCount+' / '+btResults.length+'</b></div>'+
-      '<div class="summary-cell"><span>最高收益差额</span><b class="'+(best.profit>=0?"val-gain":"val-loss")+'">¥'+fmt(best.profit)+'</b></div>';
+      '<div class="summary-cell"><span>最高收益差额</span><b class="'+(best.profit>=0?"val-gain":"val-loss")+'">'+(best.profit>=0?"+":"−")+'¥<span data-roll="'+Math.round(Math.abs(best.profit))+'">0</span></b></div>';
 
+    tableAnimated = false; // 新一轮结果重新播放入场动画
     renderTable();
     renderBtChart();
     renderDetail(0);
+
+    rollNumbers($("bestCard"), 1100);
+    rollNumbers($("summaryRow"), 1000);
   }
 
   function renderTable(){
@@ -855,12 +943,17 @@ tr.win td .rank{background:var(--color-accent); color:#fff; border-radius:50%}
         '<td>'+(r.vol*100).toFixed(1)+'%</td>'+
       '</tr>';
     }).join("");
-    Array.prototype.forEach.call($("btBody").querySelectorAll("tr"), function(tr){
+    Array.prototype.forEach.call($("btBody").querySelectorAll("tr"), function(tr, ri){
+      if(!tableAnimated && !reducedMotion){
+        tr.classList.add("row-anim");
+        tr.style.animationDelay = (ri*70)+"ms";
+      }
       tr.addEventListener("click", function(){
         selectedIdx = Number(tr.getAttribute("data-i"));
         renderTable(); renderDetail(selectedIdx);
       });
     });
+    tableAnimated = true;
   }
 
   /* ---------- 折线图 ---------- */
@@ -897,19 +990,40 @@ tr.win td .rank{background:var(--color-accent); color:#fff; border-radius:50%}
     parts.push('<line class="axis" x1="'+m.l+'" y1="'+(m.t+ph)+'" x2="'+(W-m.r)+'" y2="'+(m.t+ph)+'"/>');
     parts.push('<line class="axis" x1="'+m.l+'" y1="'+m.t+'" x2="'+m.l+'" y2="'+(m.t+ph)+'"/>');
 
+    // 用 clipPath 从左到右揭示曲线：不与「累计投入」的虚线 dasharray 冲突
+    var clipId = "clip-" + (cfg.crossId || "svg");
+    parts.push('<defs><clipPath id="'+clipId+'"><rect id="'+clipId+'-r" x="'+m.l+'" y="0" width="0" height="'+H+'"/></clipPath></defs>');
+    var body = [];
     vis.forEach(function(s){
       if(!s.pts.length) return;
       var d = s.pts.map(function(p,i){ return (i?"L":"M")+sx(p.x).toFixed(2)+" "+sy(p.y).toFixed(2); }).join(" ");
       if(s.fill){
-        parts.push('<path class="area" d="'+d+' L '+sx(s.pts[s.pts.length-1].x).toFixed(2)+' '+(m.t+ph)+' L '+sx(s.pts[0].x).toFixed(2)+' '+(m.t+ph)+' Z" fill="'+s.color+'"/>');
+        body.push('<path class="area" d="'+d+' L '+sx(s.pts[s.pts.length-1].x).toFixed(2)+' '+(m.t+ph)+' L '+sx(s.pts[0].x).toFixed(2)+' '+(m.t+ph)+' Z" fill="'+s.color+'"/>');
       }
-      parts.push('<path class="line" d="'+d+'" stroke="'+s.color+'"'+(s.dash?' stroke-dasharray="5 4"':'')+'/>');
+      body.push('<path class="line" d="'+d+'" stroke="'+s.color+'"'+(s.dash?' stroke-dasharray="5 4"':'')+'/>');
     });
+    parts.push('<g clip-path="url(#'+clipId+')">'+body.join("")+'</g>');
     parts.push('<line class="cross" id="'+cfg.crossId+'" x1="0" y1="'+m.t+'" x2="0" y2="'+(m.t+ph)+'" style="display:none"/>');
     parts.push('<g id="'+cfg.dotsId+'"></g>');
     parts.push('<rect x="'+m.l+'" y="'+m.t+'" width="'+pw+'" height="'+ph+'" fill="transparent" style="cursor:crosshair"/>');
     svg.setAttribute("viewBox","0 0 "+W+" "+H);
     svg.innerHTML = parts.join("");
+
+    // 曲线从左到右揭示
+    var clipRect = svg.querySelector("#"+clipId+"-r");
+    if(clipRect){
+      if(reducedMotion){
+        clipRect.setAttribute("width", pw.toFixed(1));
+      } else {
+        var _t0 = performance.now(), _dur = 1150;
+        (function reveal(t){
+          var p = Math.min(1, (t - _t0) / _dur);
+          var e = 1 - Math.pow(1 - p, 3);
+          clipRect.setAttribute("width", (pw * e).toFixed(1));
+          if(p < 1) requestAnimationFrame(reveal);
+        })(performance.now());
+      }
+    }
 
     var rect = svg.lastElementChild, tip = cfg.tooltip;
     function pickIndex(clientX){
@@ -1096,6 +1210,42 @@ tr.win td .rank{background:var(--color-accent); color:#fff; border-radius:50%}
   });
 
   $("runBtn").addEventListener("click", runAll);
+
+  /* ---------- 一键演示：自动走完「选标的 → 设参数 → 看回报」 ---------- */
+  var demoRunning = false;
+  async function runDemo(){
+    if(demoRunning) return;
+    demoRunning = true;
+    var btn = $("demoBtn"), label = btn.textContent;
+    btn.disabled = true; btn.textContent = "演示进行中…";
+    try{
+      pool.length = 0; renderPool(); persistPool();
+      for(var i=0;i<3;i++){
+        addToPool(QUICK[i]);
+        setStatus("演示 "+(i+1)+"/3：加入 "+QUICK[i].name);
+        await sleep(560);
+      }
+      $("monthly").value = 1000;
+      $("years").value = 5;
+      $("monthly").dispatchEvent(new Event("input",{bubbles:true}));
+      setStatus("演示：按每月 1000 元 / 5 年，拉取真实历史行情…");
+      await sleep(420);
+      await runAll();
+      var rb = $("resultBox");
+      if(rb && rb.style.display !== "none"){
+        setTimeout(function(){
+          try{ rb.scrollIntoView({behavior:"smooth", block:"start"}); }catch(e){ rb.scrollIntoView(); }
+        }, 260);
+      }
+    }catch(e){
+      setStatus("演示中断："+(e && e.message ? e.message : "未知原因"),"err");
+    }finally{
+      btn.disabled = false;
+      btn.textContent = label;
+      demoRunning = false;
+    }
+  }
+  $("demoBtn").addEventListener("click", runDemo);
   $("exportBtBtn").addEventListener("click", exportBacktest);
   $("exportYearBtn").addEventListener("click", exportYearly);
 
