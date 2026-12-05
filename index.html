@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>定投测算台 · 先选标的，再算回报</title>
+<title>定投回测测算台 · 每月一笔，时间生金</title>
 <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<noscript><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet"></noscript>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@700;900&display=swap" rel="stylesheet"></noscript>
 <style>
 /* ============================================================
    定投测算台 · 终端主题
@@ -56,6 +56,7 @@
   --dur-fast:140ms; --dur-base:280ms; --dur-slow:520ms;
   --font-display:"Archivo","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
   --font-mono:"JetBrains Mono","IBM Plex Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+  --font-serif:"Noto Serif SC","Songti SC","SimSun",serif;
   --font-body:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
 }
 
@@ -127,10 +128,18 @@ body{
 }
 .kicker::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line-2),transparent)}
 .hero h1{
-  font-family:var(--font-body);font-weight:900;
-  font-size:clamp(30px,4.4vw,54px);line-height:1.2;letter-spacing:-.022em;margin:0;color:var(--text);
+  font-family:var(--font-serif);font-weight:900;
+  font-size:clamp(31px,4.6vw,56px);line-height:1.14;letter-spacing:-.01em;margin:0;color:var(--text);
 }
 .hero h1 em{font-style:normal;color:var(--gold)}
+
+/* 古钱水印：右上角半出画，只做氛围，不抢内容 */
+.coin-mark{
+  position:fixed;top:-200px;right:-190px;width:min(60vw,600px);aspect-ratio:1;
+  z-index:1;pointer-events:none;opacity:.042;transform:rotate(-14deg);
+}
+.coin-mark svg{display:block;width:100%;height:100%;overflow:visible}
+@media (max-width:1040px){.coin-mark{display:none}}
 .hero .lede{max-width:58ch;color:var(--text-2);margin:18px 0 0;font-size:14.5px;line-height:1.85}
 .hero-meta{display:flex;flex-wrap:wrap;margin-top:26px;border-top:1px solid var(--line);padding-top:0}
 .hero-meta>div{
@@ -140,7 +149,10 @@ body{
 .hero-meta b{display:block;margin-top:4px;color:var(--text);font-weight:500;font-size:12px;letter-spacing:.02em;text-transform:none}
 
 /* 口径表：有信息量，不做装饰 */
-.spec{border:1px solid var(--line);background:var(--panel)}
+.spec{border:1px solid var(--line);background:var(--panel);position:relative}
+/* 压角铜钱：像账本上盖的钱印，半出卡片边缘 */
+.spec-seal{position:absolute;right:-15px;bottom:-15px;width:46px;opacity:.55;pointer-events:none;transform:rotate(-8deg)}
+.spec-seal svg{display:block;width:100%;height:auto}
 .spec-h{
   display:flex;align-items:center;justify-content:space-between;
   padding:9px 13px;border-bottom:1px solid var(--line);
@@ -148,7 +160,8 @@ body{
   background:var(--panel-2);
 }
 .spec-h b{color:var(--gold);font-weight:500}
-.spec dl{margin:0;padding:4px 13px 10px}
+.spec-h>span{display:inline-flex;align-items:center;gap:7px}
+.spec dl{margin:0;padding:4px 13px 30px}
 .spec dl>div{display:flex;align-items:baseline;gap:8px;padding:7px 0;border-bottom:1px dashed rgba(255,255,255,.06)}
 .spec dl>div:last-child{border-bottom:0}
 .spec dt{font-family:var(--font-mono);font-size:10.5px;color:var(--text-3);letter-spacing:.06em;flex:0 0 auto}
@@ -429,8 +442,8 @@ tr.win td .rank{color:var(--gold);font-weight:700}
 @keyframes barGrow{from{transform:scaleY(.06)}to{transform:scaleY(1)}}
 @keyframes dashFlow{from{stroke-dashoffset:200}to{stroke-dashoffset:0}}
 .demo-art{display:block;width:100%;max-width:300px;height:auto;margin:0 auto 18px}
-/* 柱状示意：统一淡金描边，不做由浅到深的渐变堆叠 */
-.demo-art .bar{fill:rgba(216,169,78,.10);stroke:var(--gold-dim);stroke-width:1;opacity:1;transform-box:fill-box;transform-origin:bottom;animation:barGrow .6s var(--ease-out) both}
+/* 柱状示意：用叠币纹理填充，一根柱子即一摞金币 */
+.demo-art .bar{fill:url(#coinPat);stroke:var(--gold-dim);stroke-width:.9;opacity:1;transform-box:fill-box;transform-origin:bottom;animation:barGrow .6s var(--ease-out) both}
 .demo-art .flow{stroke:var(--gold);stroke-width:1.5;stroke-dasharray:200;animation:dashFlow 3s cubic-bezier(.45,0,.55,1) infinite}
 .demo-art .cap{font-family:var(--font-mono);font-size:10px;letter-spacing:.04em;fill:var(--text-3)}
 @media (max-width:1040px){.result-empty{min-height:340px}}
@@ -448,7 +461,9 @@ tr.win td .rank{color:var(--gold);font-weight:700}
 @media (max-width:600px){
   .page{padding:0 16px 48px}
   .hero{padding:24px 0 20px}
-  .hero-meta>div{flex:1 1 100%;padding:9px 0 0}
+  .hero-meta>div{flex:1 1 46%;padding:9px 0 0}
+  .statusbar .sb-item:nth-child(3),.statusbar .sb-item:nth-child(4){display:none}
+  .topbar{gap:10px}
   .param-grid{grid-template-columns:1fr}
   .summary-row,.summary-row.cols-3,.summary-row.cols-2{grid-template-columns:1fr 1fr}
   .best-card{grid-template-columns:1fr;gap:10px;padding:16px}
@@ -470,10 +485,20 @@ tr.win td .rank{color:var(--gold);font-weight:700}
 </head>
 <body class="atmosphere">
 <div class="veil" aria-hidden="true"></div>
+<div class="coin-mark" aria-hidden="true">
+  <svg viewBox="0 0 200 200" fill="none" stroke="#d8a94e" stroke-width="1.5">
+    <circle cx="100" cy="100" r="97"/>
+    <circle cx="100" cy="100" r="88" stroke-width=".7"/>
+    <rect x="74" y="74" width="52" height="52"/>
+    <rect x="82" y="82" width="36" height="36" stroke-width=".7"/>
+    <path d="M100 3v14M100 183v14M3 100h14M183 100h14"/>
+    <path d="M45 45l11 11M155 45l-11 11M45 155l11-11M155 155l-11-11"/>
+  </svg>
+</div>
 <div class="page">
 
   <div class="topbar">
-    <div class="brand"><span class="brand-mark">D</span> DCA / BACKTEST LAB</div>
+    <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="10" cy="10" r="7.8"/><rect x="7.2" y="7.2" width="5.6" height="5.6"/></svg></span> DCA / BACKTEST LAB</div>
     <div class="scenario-stamp">历史回测 · 非收益承诺</div>
   </div>
 
@@ -488,7 +513,7 @@ tr.win td .rank{color:var(--gold);font-weight:700}
   <header class="hero">
     <div class="hero-copy">
       <p class="kicker">DCA Backtest / 定投回测测算台</p>
-      <h1>先选标的，<em>再算回报</em></h1>
+      <h1>每月一笔，<em>时间生金</em></h1>
       <p class="lede">搜索基金或股票，加入自选池；设定每月投入和年限，用真实历史行情回测。系统会算出每只的期末金额、收益差额、年化 IRR、最大回撤，并挑出最优的一只。</p>
       <div class="hero-meta">
         <div>STEP <b>选 → 设 → 算</b></div>
@@ -506,6 +531,14 @@ tr.win td .rank{color:var(--gold);font-weight:700}
         <div><dt>风险</dt><dd>最大回撤</dd></div>
         <div><dt>排序</dt><dd class="hl">按期末金额</dd></div>
       </dl>
+      <div class="spec-seal" aria-hidden="true">
+        <svg viewBox="0 0 100 100" fill="none" stroke="#d8a94e">
+          <circle cx="50" cy="50" r="46" stroke-width="2.6"/>
+          <circle cx="50" cy="50" r="39" stroke-width="1.2" stroke-opacity=".7"/>
+          <rect x="33" y="33" width="34" height="34" stroke-width="2.6"/>
+          <rect x="39" y="39" width="22" height="22" stroke-width="1" stroke-opacity=".6"/>
+        </svg>
+      </div>
     </aside>
   </header>
 
@@ -582,6 +615,13 @@ tr.win td .rank{color:var(--gold);font-weight:700}
     <div>
       <div id="resultEmpty" class="result-empty reveal">
         <svg class="demo-art" viewBox="0 0 270 118" role="img" aria-label="每月投入逐笔累积，到期看总市值">
+          <defs>
+            <!-- 一摞金币的叠层纹理：横线即币缘 -->
+            <pattern id="coinPat" width="14" height="5" patternUnits="userSpaceOnUse">
+              <rect width="14" height="5" fill="rgba(216,169,78,.13)"/>
+              <line x1="0" y1="4.4" x2="14" y2="4.4" stroke="#d8a94e" stroke-opacity=".5" stroke-width=".7"/>
+            </pattern>
+          </defs>
           <line x1="14" y1="100" x2="258" y2="100" stroke="var(--color-line-strong)" stroke-width="1"/>
           <rect class="bar" x="22"  y="80" width="14" height="20" fill="var(--color-accent)" opacity=".20" style="animation-delay:.00s"/>
           <rect class="bar" x="42"  y="75" width="14" height="25" fill="var(--color-accent)" opacity=".25" style="animation-delay:.07s"/>
