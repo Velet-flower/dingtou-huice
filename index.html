@@ -70,18 +70,60 @@ body{
   -webkit-font-smoothing:antialiased;
 }
 
-/* ---------- 氛围：只留一层极淡点阵 + 顶部一条金线 ---------- */
-.atmosphere::before{
-  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
-  background-image:radial-gradient(rgba(255,255,255,.045) .5px,transparent .5px);
-  background-size:22px 22px;
-  -webkit-mask-image:radial-gradient(120% 70% at 50% 0%,#000 0%,transparent 72%);
-  mask-image:radial-gradient(120% 70% at 50% 0%,#000 0%,transparent 72%);
-}
+/* ---------- 背景层：钞票式钱纹底纹 + 缓慢漂流的行情线 ---------- */
+.atmosphere::before{content:"";display:none}
 .atmosphere::after{display:none}
+
+.bg-money{
+  position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
+  -webkit-mask-image:radial-gradient(128% 96% at 50% 34%,#000 26%,rgba(0,0,0,.55) 62%,transparent 96%);
+  mask-image:radial-gradient(128% 96% at 50% 34%,#000 26%,rgba(0,0,0,.55) 62%,transparent 96%);
+}
+
+/* 铜钱暗纹：细线小额，满版平铺，像钞票水印。整层极慢斜向漂移 */
+.bg-coins{
+  position:absolute;inset:-190px;display:block;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%23d8a94e' stroke-width='.9'%3E%3Ccircle cx='42' cy='42' r='29'/%3E%3Crect x='33.5' y='33.5' width='17' height='17' stroke-width='.6'/%3E%3C/g%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%23d8a94e' stroke-width='.9'%3E%3Ccircle cx='122' cy='122' r='11'/%3E%3Crect x='118' y='118' width='8' height='8' stroke-width='.55'/%3E%3C/g%3E%3C/svg%3E");
+  background-size:160px 160px,160px 160px;
+  background-position:0 0,0 0;
+  opacity:.09;
+  animation:coinDrift 120s linear infinite;
+  will-change:transform;
+}
+@keyframes coinDrift{from{transform:translate3d(0,0,0)}to{transform:translate3d(-160px,-160px,0)}}
+
+/* 浮钱：线描方孔钱从下往上极慢飘过，不带发光 */
+.bg-coin{
+  position:absolute;bottom:-70px;display:block;pointer-events:none;
+  opacity:0;animation-name:coinRise;animation-timing-function:linear;animation-iteration-count:infinite;
+  will-change:transform,opacity;
+}
+.bg-coin svg{display:block;width:100%;height:auto}
+@keyframes coinRise{
+  0%  {transform:translate3d(0,0,0) rotate(0deg);opacity:0}
+  9%  {opacity:var(--o)}
+  86% {opacity:var(--o)}
+  100%{transform:translate3d(var(--dx),-118vh,0) rotate(var(--rot));opacity:0}
+}
+
+/* 底部一线暖金，把整页压住 */
+.bg-floor{
+  position:absolute;left:0;right:0;bottom:0;height:44vh;display:block;
+  background:linear-gradient(to top,rgba(216,169,78,.05),rgba(216,169,78,.012) 42%,transparent 100%);
+}
+
 .veil{
   position:fixed;inset:0;pointer-events:none;z-index:0;
   background:radial-gradient(72rem 34rem at 50% -16%,rgba(216,169,78,.055),transparent 70%);
+}
+
+@media (max-width:760px){
+  .bg-coins{opacity:.07}
+  .bg-coin:nth-child(n+6){display:none}
+  .bg-floor{height:34vh}
+}
+@media (prefers-reduced-motion:reduce){
+  .bg-coins,.bg-coin{animation:none;opacity:calc(var(--o) * .6)}
 }
 .page{position:relative;z-index:2;max-width:1300px;margin:0 auto;padding:0 28px 72px}
 
@@ -133,13 +175,6 @@ body{
 }
 .hero h1 em{font-style:normal;color:var(--gold)}
 
-/* 古钱水印：右上角半出画，只做氛围，不抢内容 */
-.coin-mark{
-  position:fixed;top:-200px;right:-190px;width:min(60vw,600px);aspect-ratio:1;
-  z-index:1;pointer-events:none;opacity:.042;transform:rotate(-14deg);
-}
-.coin-mark svg{display:block;width:100%;height:100%;overflow:visible}
-@media (max-width:1040px){.coin-mark{display:none}}
 .hero .lede{max-width:58ch;color:var(--text-2);margin:18px 0 0;font-size:14.5px;line-height:1.85}
 .hero-meta{display:flex;flex-wrap:wrap;margin-top:26px;border-top:1px solid var(--line);padding-top:0}
 .hero-meta>div{
@@ -162,7 +197,7 @@ body{
 .spec-h b{color:var(--gold);font-weight:500}
 .spec-h>span{display:inline-flex;align-items:center;gap:7px}
 .spec dl{margin:0;padding:4px 13px 30px}
-.spec dl>div{display:flex;align-items:baseline;gap:8px;padding:7px 0;border-bottom:1px dashed rgba(255,255,255,.06)}
+.spec dl>div{display:flex;align-items:baseline;gap:8px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.055)}
 .spec dl>div:last-child{border-bottom:0}
 .spec dt{font-family:var(--font-mono);font-size:10.5px;color:var(--text-3);letter-spacing:.06em;flex:0 0 auto}
 .spec dd{margin:0;flex:1;text-align:right;font-size:12px;color:var(--text-2);line-height:1.5}
@@ -484,17 +519,19 @@ tr.win td .rank{color:var(--gold);font-weight:700}
 </style>
 </head>
 <body class="atmosphere">
-<div class="veil" aria-hidden="true"></div>
-<div class="coin-mark" aria-hidden="true">
-  <svg viewBox="0 0 200 200" fill="none" stroke="#d8a94e" stroke-width="1.5">
-    <circle cx="100" cy="100" r="97"/>
-    <circle cx="100" cy="100" r="88" stroke-width=".7"/>
-    <rect x="74" y="74" width="52" height="52"/>
-    <rect x="82" y="82" width="36" height="36" stroke-width=".7"/>
-    <path d="M100 3v14M100 183v14M3 100h14M183 100h14"/>
-    <path d="M45 45l11 11M155 45l-11 11M45 155l11-11M155 155l-11-11"/>
-  </svg>
-</div>
+<div class="bg-money" aria-hidden="true">
+  <i class="bg-coins"></i>
+  <i class="bg-coin" style="left:46.1%;width:48px;--dx:24px;--rot:150deg;--o:0.19;animation-duration:60s;animation-delay:-44.6s"><svg viewBox="0 0 40 40" fill="none" stroke="#d8a94e" stroke-width="1.6"><circle cx="20" cy="20" r="18.4"/><circle cx="20" cy="20" r="15.2" stroke-width=".8"/><rect x="13.4" y="13.4" width="13.2" height="13.2" stroke-width="1.35"/></svg></i>
+  <i class="bg-coin" style="left:39.7%;width:42px;--dx:18px;--rot:210deg;--o:0.19;animation-duration:93s;animation-delay:-1.2s"><svg viewBox="0 0 40 40" fill="none" stroke="#d8a94e" stroke-width="1.6"><circle cx="20" cy="20" r="18.4"/><circle cx="20" cy="20" r="15.2" stroke-width=".8"/><rect x="13.4" y="13.4" width="13.2" height="13.2" stroke-width="1.35"/></svg></i>
+  <i class="bg-coin" style="left:5.8%;width:30px;--dx:13px;--rot:320deg;--o:0.21;animation-duration:104s;animation-delay:-95.0s"><svg viewBox="0 0 40 40" fill="none" stroke="#d8a94e" stroke-width="1.6"><circle cx="20" cy="20" r="18.4"/><circle cx="20" cy="20" r="15.2" stroke-width=".8"/><rect x="13.4" y="13.4" width="13.2" height="13.2" stroke-width="1.35"/></svg></i>
+  <i class="bg-coin" style="left:30.0%;width:30px;--dx:21px;--rot:-210deg;--o:0.20;animation-duration:76s;animation-delay:-2.1s"><svg viewBox="0 0 40 40" fill="none" stroke="#d8a94e" stroke-width="1.6"><circle cx="20" cy="20" r="18.4"/><circle cx="20" cy="20" r="15.2" stroke-width=".8"/><rect x="13.4" y="13.4" width="13.2" height="13.2" stroke-width="1.35"/></svg></i>
+  <i class="bg-coin" style="left:38.8%;width:36px;--dx:48px;--rot:150deg;--o:0.23;animation-duration:98s;animation-delay:-85.0s"><svg viewBox="0 0 40 40" fill="none" stroke="#d8a94e" stroke-width="1.6"><circle cx="20" cy="20" r="18.4"/><circle cx="20" cy="20" r="15.2" stroke-width=".8"/><rect x="13.4" y="13.4" width="13.2" height="13.2" stroke-width="1.35"/></svg></i>
+  <i class="bg-coin" style="left:79.5%;width:36px;--dx:-10px;--rot:-150deg;--o:0.19;animation-duration:64s;animation-delay:-56.5s"><svg viewBox="0 0 40 40" fill="none" stroke="#d8a94e" stroke-width="1.6"><circle cx="20" cy="20" r="18.4"/><circle cx="20" cy="20" r="15.2" stroke-width=".8"/><rect x="13.4" y="13.4" width="13.2" height="13.2" stroke-width="1.35"/></svg></i>
+  <i class="bg-coin" style="left:40.5%;width:54px;--dx:15px;--rot:150deg;--o:0.26;animation-duration:83s;animation-delay:-52.8s"><svg viewBox="0 0 40 40" fill="none" stroke="#d8a94e" stroke-width="1.6"><circle cx="20" cy="20" r="18.4"/><circle cx="20" cy="20" r="15.2" stroke-width=".8"/><rect x="13.4" y="13.4" width="13.2" height="13.2" stroke-width="1.35"/></svg></i>
+  <i class="bg-coin" style="left:59.9%;width:54px;--dx:51px;--rot:260deg;--o:0.21;animation-duration:91s;animation-delay:-54.1s"><svg viewBox="0 0 40 40" fill="none" stroke="#d8a94e" stroke-width="1.6"><circle cx="20" cy="20" r="18.4"/><circle cx="20" cy="20" r="15.2" stroke-width=".8"/><rect x="13.4" y="13.4" width="13.2" height="13.2" stroke-width="1.35"/></svg></i>
+  <i class="bg-coin" style="left:20.8%;width:48px;--dx:-14px;--rot:-150deg;--o:0.21;animation-duration:97s;animation-delay:-45.8s"><svg viewBox="0 0 40 40" fill="none" stroke="#d8a94e" stroke-width="1.6"><circle cx="20" cy="20" r="18.4"/><circle cx="20" cy="20" r="15.2" stroke-width=".8"/><rect x="13.4" y="13.4" width="13.2" height="13.2" stroke-width="1.35"/></svg></i>
+  <i class="bg-floor"></i>
+</div><div class="veil" aria-hidden="true"></div>
 <div class="page">
 
   <div class="topbar">
