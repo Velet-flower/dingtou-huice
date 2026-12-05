@@ -113,7 +113,7 @@
 
 ## 技术实现
 
-- **单文件 HTML**：HTML + CSS + JavaScript 全部内联，59KB，双击即可打开
+- **单文件 HTML**：HTML + CSS + JavaScript 全部内联，86KB，双击即可打开
 - **零依赖**：没有任何 npm 包、没有 CDN 运行时、没有构建步骤
 - **图表**：纯 SVG 手绘，不引入 ECharts / Chart.js
 - **持久化**：自选池存 localStorage
